@@ -21,8 +21,8 @@
         {
           src-dirpath,
           toolchain-filepath ? src-dirpath + "/rust-toolchain.toml",
-          get-native-build-inputs ? (_pkgs: [ ]),
-          get-extra-build-package-args ? (_pkgs: { }),
+          get-dev-shell-native-build-inputs ? (_pkgs: [ ]),
+          get-extra-crane-lib-build-package-args ? (_pkgs: { }),
         }:
         flake-utils.lib.eachDefaultSystem (
           system:
@@ -35,13 +35,13 @@
             get-rust-toolchain = pkgs: pkgs.rust-bin.fromRustupToolchainFile toolchain-filepath;
             crane-lib = (crane.mkLib pkgs).overrideToolchain get-rust-toolchain;
             default-build-package-args.src = crane-lib.cleanCargoSource src-dirpath;
-            extra-build-package-args = get-extra-build-package-args pkgs;
+            extra-build-package-args = get-extra-crane-lib-build-package-args pkgs;
             build-package-args = default-build-package-args // extra-build-package-args;
           in
           {
             packages.default = crane-lib.buildPackage build-package-args;
             devShells.default = crane-lib.devShell {
-              nativeBuildInputs = get-native-build-inputs pkgs;
+              nativeBuildInputs = get-dev-shell-native-build-inputs pkgs;
             };
             formatter = pkgs.nixfmt;
           }
